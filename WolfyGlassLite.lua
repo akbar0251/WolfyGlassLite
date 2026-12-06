@@ -169,7 +169,7 @@ local Pills = new("Frame", {
     AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22),
     BackgroundTransparency = 1, BorderSizePixel = 0, Parent = TopBar,
 })
-layout(Pills, Enum.FillDirection.Horizontal, 6, Enum.TextXAlignment.Right)
+layout(Pills, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right)
 local pillOrder = 0
 local function pill(text)
     pillOrder += 1
@@ -178,7 +178,7 @@ local function pill(text)
         BackgroundColor3 = C.pill, BackgroundTransparency = 0.1, BorderSizePixel = 0, Parent = Pills,
     })
     corner(f, 999); stroke(f, C.stroke, 0.55, 1); padding(f, 10, 0, 10, 0)
-    layout(f, Enum.FillDirection.Horizontal, 0, Enum.TextXAlignment.Center)
+    layout(f, Enum.FillDirection.Horizontal, 0, Enum.HorizontalAlignment.Center)
     local l = txt(f, text, 11, FM, C.text)
     l.AutomaticSize = Enum.AutomaticSize.XY; l.Size = UDim2.fromScale(1, 1); l.TextXAlignment = Enum.TextXAlignment.Center
 end
