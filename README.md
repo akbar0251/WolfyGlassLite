@@ -6,33 +6,31 @@ Kenapa dibuat: WindUI di-load lewat `HttpGet` dan berat (ribuan instance + banya
 
 ## Cara pakai
 
+File `WolfyGlassLite.lua` adalah **library**: di-loadstring dia mengembalikan tabel API, belum menampilkan apa pun. UI muncul setelah `CreateWindow` dipanggil:
+
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/akbar0251/WolfyGlassLite/main/WolfyGlassLite.lua"))()
+local Wolfy = loadstring(game:HttpGet("https://raw.githubusercontent.com/akbar0251/WolfyGlassLite/main/WolfyGlassLite.lua"))()
+
+local Window = Wolfy:CreateWindow({
+    Title    = "WOLFY",   -- ganti nama hub kamu di sini
+    Author   = "Game Name",
+    Icon     = "rbxassetid://130824958223452",
+    Version  = "v0.1",
+})
 ```
 
-Atau copy-paste seluruh isi `WolfyGlassLite.lua` ke script kamu.
+Atau copy-paste seluruh isi `WolfyGlassLite.lua` ke script kamu dan pakai `Wolfy:CreateWindow(...)` yang sama. Contoh lengkap yang bisa langsung dijalankan ada di [`example.lua`](example.lua).
 
 ## Ganti identitas (nama kamu)
 
-Semua identitas ada **sekali** di tabel `CONFIG` paling atas file — ubah di situ saja, sisanya ikut otomatis:
-
-```lua
-local CONFIG = {
-    Title     = "WOLFY",   -- judul window
-    Author    = "Game Name",
-    Icon      = "rbxassetid://130824958223452",
-    Version   = "v0.1",
-    ToggleName = "WolfyIconToggle", -- nama GUI floating toggle
-    SideBarWidth = 165,
-}
-```
+Cukup lewat tabel di `CreateWindow` di atas (`Title`, `Author`, `Icon`, `Version`, `PremiumLabel`, `ToggleName`, `SideBarWidth`, `Size`, `Background`, `BackgroundTransparency`) — sisanya di file ikut konfigurasi itu. Nilai defaultnya ada di tabel `CONFIG` paling atas file.
 
 ## Bikin tab & fitur
 
-Bagian `EXAMPLE` di bawah file tinggal dihapus/diganti fitur kamu:
+Lanjutan dari `CreateWindow` di atas:
 
 ```lua
-local MainTab = UI.Tab({ Title = "Main", Icon = "home" })
+local MainTab = Window:Tab({ Title = "Main", Icon = "home" })
 local Sec = MainTab:Section({ Title = "Features", Opened = true })
 
 Sec:Toggle({ Title = "Auto Farm", Default = false, Callback = function(v) end })
@@ -41,7 +39,7 @@ Sec:Input({ Title = "WalkSpeed", Placeholder = "16", Numeric = true, Callback = 
 Sec:Paragraph({ Title = "Info", Text = "Teks penjelasan" })
 ```
 
-Tab baru: `UI.Tab({ Title = "...", Icon = "home" })`. Icon tab bisa glyph (`home`, `settings`, `star`, `play`, `bolt`, `user`, `fish`) atau gambar `rbxassetid://...`.
+Tab baru: `Window:Tab({ Title = "...", Icon = "home" })`. Window object juga punya `Toggle()` / `Open()` / `Close()`. Satu loadstring membuat satu window; loadstring ulang untuk reset (GUI lama dibersihkan otomatis). Icon tab bisa glyph (`home`, `settings`, `star`, `play`, `bolt`, `user`, `fish`) atau gambar `rbxassetid://...`.
 
 ## Fitur UI
 
