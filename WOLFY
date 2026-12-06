@@ -1,10 +1,10 @@
 --[[
-    WolfyGlassLite — replica tampilan WindUI glass template, tapi native Roblox.
+    WolfyUI — replica tampilan WindUI glass template, tapi native Roblox.
     Tanpa loadstring / HttpGet WindUI (itu penyebab berat & crash di HP/executor lemah).
     Enteng karena: tanpa RenderStepped/Heartbeat loop, tanpa tween berlebihan,
     cuma 2 ScreenGui (window + floating toggle), Canvas pakai AutomaticCanvasSize.
     File ini library: loadstring file ini MENGEMBALIKAN api, tidak menampilkan apa pun.
-    UI muncul setelah Wolfy:CreateWindow(cfg) dipanggil. Contoh lengkap di example.lua.
+    UI muncul setelah WolfyUI:CreateWindow(cfg) dipanggil. Contoh lengkap di example.lua.
 ]]
 
 local Players   = game:GetService("Players")
@@ -21,10 +21,12 @@ local CONFIG = {
     Icon                   = "rbxassetid://130824958223452",
     Background             = "rbxassetid://127295801178451",
     BackgroundTransparency = 0.65,
+    Transparent            = true,
+    HideSearchBar          = false,
     Version                = "v0.1",
     PremiumLabel           = "Premium",
     ToggleName             = "WolfyIconToggle",
-    GuiName                = "WolfyGlassLite",
+    GuiName                = "WolfyUI",
     SideBarWidth           = 165,
 }
 
@@ -127,16 +129,55 @@ end
 
 -- ===== API =====
 -- Cara pakai:
---   local Wolfy  = loadstring(game:HttpGet(URL))()
---   local Window = Wolfy:CreateWindow({ Title = "WOLFY", Author = "...", Icon = "rbxassetid://..." })
+--   local WolfyUI = loadstring(game:HttpGet(URL))()
+--   local Window  = WolfyUI:CreateWindow({ Title = "WOLFY", Author = "...", Icon = "rbxassetid://..." })
 --   local Tab    = Window:Tab({ Title = "Main", Icon = "home" })
 --   local Sec    = Tab:Section({ Title = "Features", Opened = true })
 --   Sec:Toggle({ Title = "...", Callback = function(v) end })
 -- 1 window per load; loadstring ulang file ini untuk membuat window baru (GUI lama dibersihkan).
-local Wolfy = {}
+local WolfyUI = {}
 local _created = nil
 
-function Wolfy:CreateWindow(cfg)
+-- Notifikasi pojok kanan atas. Muncul sendiri, hilang setelah Duration detik.
+local _notifyBox = nil
+function WolfyUI:Notify(cfgN)
+    cfgN = cfgN or {}
+    if not _notifyBox then
+        local parent
+        do
+            local ok, res = pcall(function() return gethui and gethui() end)
+            parent = (ok and res) or CoreGui
+        end
+        local old = parent:FindFirstChild("WolfyUINotify")
+        if old then old:Destroy() end
+        local gui = new("ScreenGui", { Name = "WolfyUINotify", ResetOnSpawn = false, DisplayOrder = 1000 }, parent)
+        _notifyBox = new("Frame", {
+            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12),
+            AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.fromOffset(260, 0),
+            BackgroundTransparency = 1, BorderSizePixel = 0, Parent = gui,
+        })
+        layout(_notifyBox, Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Right)
+    end
+    local card = new("Frame", {
+        AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0),
+        BackgroundColor3 = C.panel, BackgroundTransparency = 0.05, BorderSizePixel = 0, Parent = _notifyBox,
+    })
+    card.LayoutOrder = #_notifyBox:GetChildren()
+    corner(card, 10); stroke(card, C.stroke, 0.45, 1); padding(card, 10, 8, 10, 8)
+    layout(card, Enum.FillDirection.Vertical, 3)
+    local t = txt(card, cfgN.Title or "", 14, FB, C.text)
+    t.AutomaticSize = Enum.AutomaticSize.Y; t.Size = UDim2.new(1, 0, 0, 0); t.TextWrapped = true; t.LayoutOrder = 1
+    if cfgN.Content then
+        local d = txt(card, tostring(cfgN.Content), 12, FR, C.sub)
+        d.AutomaticSize = Enum.AutomaticSize.Y; d.Size = UDim2.new(1, 0, 0, 0); d.TextWrapped = true; d.LayoutOrder = 2
+    end
+    task.delay(tonumber(cfgN.Duration) or 3, function()
+        if card.Parent then card:Destroy() end
+    end)
+    return card
+end
+
+function WolfyUI:CreateWindow(cfg)
     cfg = cfg or {}
     for k, v in pairs(cfg) do CONFIG[k] = v end
     if _created then return _created end
@@ -147,7 +188,7 @@ function Wolfy:CreateWindow(cfg)
     do
         local ok, res = pcall(function() return gethui and gethui() end)
         Parent = (ok and res) or CoreGui
-        for _, n in { CONFIG.GuiName, CONFIG.ToggleName } do
+        for _, n in { CONFIG.GuiName, CONFIG.ToggleName, "WolfyUINotify" } do
             local old = Parent:FindFirstChild(n)
             if old then old:Destroy() end
         end
@@ -162,7 +203,7 @@ function Wolfy:CreateWindow(cfg)
         BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true, Parent = Gui,
     })
     corner(Win, 12); stroke(Win, C.stroke, 0.45, 1)
-    new("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BackgroundTransparency = 0.32, BorderSizePixel = 0, Parent = Win })
+    new("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BackgroundTransparency = (CONFIG.Transparent == false) and 0 or 0.32, BorderSizePixel = 0, Parent = Win })
     new("ImageLabel", {
         Name = "Bg", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
         Image = CONFIG.Background, ImageTransparency = CONFIG.BackgroundTransparency,
@@ -189,19 +230,18 @@ function Wolfy:CreateWindow(cfg)
     })
     layout(Pills, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right)
     local pillOrder = 0
-    local function pill(text)
+    local function pill(text, col, rad)
         pillOrder += 1
         local f = new("Frame", {
             AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), LayoutOrder = pillOrder,
-            BackgroundColor3 = C.pill, BackgroundTransparency = 0.1, BorderSizePixel = 0, Parent = Pills,
+            BackgroundColor3 = col or C.pill, BackgroundTransparency = 0.1, BorderSizePixel = 0, Parent = Pills,
         })
-        corner(f, 999); stroke(f, C.stroke, 0.55, 1); padding(f, 10, 0, 10, 0)
+        corner(f, rad or 999); stroke(f, C.stroke, 0.55, 1); padding(f, 10, 0, 10, 0)
         layout(f, Enum.FillDirection.Horizontal, 0, Enum.HorizontalAlignment.Center)
         local l = txt(f, text, 11, FM, C.text)
         l.AutomaticSize = Enum.AutomaticSize.XY; l.Size = UDim2.fromScale(1, 1); l.TextXAlignment = Enum.TextXAlignment.Center
     end
-    pill(CONFIG.PremiumLabel .. " | " .. CONFIG.Version)
-    pill("Executor: " .. ExecutorName)
+    -- Pill topbar dibuat manual lewat Window:Tag({...}) — tidak ada pill otomatis.
 
     local MinBtn = new("TextButton", {
         AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 10), Size = UDim2.fromOffset(28, 28),
@@ -238,6 +278,7 @@ function Wolfy:CreateWindow(cfg)
         CanvasSize = UDim2.fromOffset(0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = SideBar,
     })
     layout(TabScroll, Enum.FillDirection.Vertical, 4); TabScroll.LayoutOrder = 2
+    if CONFIG.HideSearchBar then SearchBox.Visible = false; TabScroll.Size = UDim2.new(1, 0, 1, 0) end
 
     local Content = new("Frame", {
         Position = UDim2.fromOffset(CONFIG.SideBarWidth + 1, 0), Size = UDim2.new(1, -(CONFIG.SideBarWidth + 1), 1, 0),
@@ -275,7 +316,7 @@ function Wolfy:CreateWindow(cfg)
             opened = not opened; body.Visible = opened; chev.Text = opened and "–" or "+"
         end)
 
-        local function row(title)
+        local function row(title, desc, rightW)
             order += 1
             local r = new("Frame", {
                 AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0),
@@ -283,6 +324,17 @@ function Wolfy:CreateWindow(cfg)
             })
             r.LayoutOrder = order
             layout(r, Enum.FillDirection.Horizontal, 8).VerticalAlignment = Enum.VerticalAlignment.Center
+            local left = new("Frame", {
+                AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -(rightW or 0), 0, 0),
+                BackgroundTransparency = 1, BorderSizePixel = 0, Parent = r,
+            })
+            left.LayoutOrder = 1; layout(left, Enum.FillDirection.Vertical, 1)
+            local t = txt(left, title or "", 14, FM, C.text)
+            t.AutomaticSize = Enum.AutomaticSize.Y; t.Size = UDim2.new(1, 0, 0, 0); t.TextWrapped = true; t.LayoutOrder = 1
+            if desc then
+                local d = txt(left, desc, 11, FR, C.sub)
+                d.AutomaticSize = Enum.AutomaticSize.Y; d.Size = UDim2.new(1, 0, 0, 0); d.TextWrapped = true; d.LayoutOrder = 2
+            end
             if title then table.insert(searchable, { obj = r, title = title:lower() }) end
             return r
         end
@@ -292,9 +344,7 @@ function Wolfy:CreateWindow(cfg)
 
         local sec = {}
         function sec.Toggle(_, cfgE)
-            local r = row(cfgE.Title)
-            local l = txt(r, cfgE.Title or "", 14, FM, C.text)
-            l.Size = UDim2.new(1, -54, 0, 32); l.TextTruncate = Enum.TextTruncate.AtEnd; l.LayoutOrder = 1
+            local r = row(cfgE.Title, cfgE.Desc, 54)
             local track = new("TextButton", {
                 Size = UDim2.fromOffset(46, 24), BackgroundColor3 = C.track, BorderSizePixel = 0, LayoutOrder = 2,
                 AutoButtonColor = false, Text = "", Parent = r,
@@ -305,7 +355,7 @@ function Wolfy:CreateWindow(cfg)
                 BackgroundColor3 = C.text, BorderSizePixel = 0, Parent = track,
             })
             corner(knob, 999)
-            local state = cfgE.Default == true
+            local state = (cfgE.Value == true) or (cfgE.Value == nil and cfgE.Default == true)
             local function set(v, cb)
                 state = v == true
                 track.BackgroundColor3 = state and C.on or C.track
@@ -331,13 +381,11 @@ function Wolfy:CreateWindow(cfg)
         end
 
         function sec.Input(_, cfgE)
-            local r = row(cfgE.Title)
-            local l = txt(r, cfgE.Title or "", 14, FM, C.text)
-            l.Size = UDim2.new(1, -148, 0, 32); l.TextTruncate = Enum.TextTruncate.AtEnd; l.LayoutOrder = 1
+            local r = row(cfgE.Title, cfgE.Desc, 148)
             local boxIn = new("TextBox", {
                 Size = UDim2.fromOffset(140, 32), LayoutOrder = 2, BackgroundColor3 = Color3.fromRGB(34, 34, 42),
                 BackgroundTransparency = 0.1, BorderSizePixel = 0, Font = FM, TextSize = 13,
-                TextColor3 = C.text, PlaceholderColor3 = C.sub, Text = tostring(cfgE.Default or ""),
+                TextColor3 = C.text, PlaceholderColor3 = C.sub, Text = tostring(cfgE.Value or cfgE.Default or ""),
                 PlaceholderText = cfgE.Placeholder or "Type...", ClearTextOnFocus = false, Parent = r,
             })
             corner(boxIn, 8); stroke(boxIn, C.stroke, 0.55, 1)
@@ -351,6 +399,46 @@ function Wolfy:CreateWindow(cfg)
                 end
             end)
             return { Set = function(_, v) boxIn.Text = tostring(v) end, Get = function() return boxIn.Text end }
+        end
+
+        function sec.Dropdown(_, cfgE)
+            local r = row(cfgE.Title, cfgE.Desc, 150)
+            local values = cfgE.Values or {}
+            local current = cfgE.Value or values[1] or ""
+            local btn = new("TextButton", {
+                Size = UDim2.fromOffset(142, 32), LayoutOrder = 2,
+                BackgroundColor3 = Color3.fromRGB(34, 34, 42), BackgroundTransparency = 0.1,
+                BorderSizePixel = 0, AutoButtonColor = false, Font = FM, TextSize = 13,
+                TextColor3 = C.text, Text = tostring(current), Parent = r,
+            })
+            corner(btn, 8); stroke(btn, C.stroke, 0.55, 1)
+            order += 1
+            local opts = new("Frame", {
+                AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0),
+                BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, Parent = body,
+            })
+            opts.LayoutOrder = order; layout(opts, Enum.FillDirection.Vertical, 4)
+            local optBtns = {}
+            local function select(v, cb)
+                current = v; btn.Text = tostring(v)
+                for _, ob in ipairs(optBtns) do
+                    ob.BackgroundColor3 = (ob.Text == tostring(v)) and C.active or C.panel
+                end
+                if cb then fire(cfgE.Callback, current) end
+            end
+            for _, v in ipairs(values) do
+                local ob = new("TextButton", {
+                    Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = C.panel, BackgroundTransparency = 0.15,
+                    BorderSizePixel = 0, AutoButtonColor = false, Font = FM, TextSize = 13,
+                    TextColor3 = C.text, Text = tostring(v), Parent = opts,
+                })
+                ob.LayoutOrder = #optBtns + 1; corner(ob, 8)
+                ob.Activated:Connect(function() select(v, true); opts.Visible = false end)
+                table.insert(optBtns, ob)
+            end
+            btn.Activated:Connect(function() opts.Visible = not opts.Visible end)
+            select(current, false)
+            return { Set = function(_, v) select(v, false) end, Get = function() return current end }
         end
 
         function sec.Paragraph(_, cfgE)
@@ -436,6 +524,7 @@ function Wolfy:CreateWindow(cfg)
 
     local WindowObj = {
         Tab = UI.Tab,
+        Tag = function(_, cfgT) pill(cfgT.Title or "", cfgT.Color, cfgT.Radius) end,
         Toggle = function() Win.Visible = not Win.Visible end,
         Open = function() Win.Visible = true end,
         Close = function() Win.Visible = false end,
@@ -444,4 +533,4 @@ function Wolfy:CreateWindow(cfg)
     return WindowObj
 end
 
-return Wolfy
+return WolfyUI

@@ -1,47 +1,59 @@
 --[[
-    Contoh pakai WolfyGlassLite — jalankan file ini di executor.
-    Library-nya yang di-loadstring; file ini cuma nunjukin cara bikin window/tab/fitur.
+    Contoh pakai WolfyUI — jalankan file ini di executor.
+    Pola loadstring pakai ?t=os.time() supaya tidak ketarik cache GitHub.
 ]]
 
-local Wolfy = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/akbar0251/WolfyGlassLite/main/WolfyGlassLite.lua"
+local WolfyUI = loadstring(game:HttpGet(
+    "https://raw.githubusercontent.com/akbar0251/WolfyUI/refs/heads/main/WOLFY?t=" .. tostring(os.time())
 ))()
 
-local Window = Wolfy:CreateWindow({
-    Title    = "WOLFY",   -- ganti nama hub kamu di sini
-    Author   = "Game Name",
-    Icon     = "rbxassetid://130824958223452",
-    Version  = "v0.1",
-    -- Size = UDim2.fromOffset(620, 440), -- opsional, default ngikutin HP/desktop
-    -- SideBarWidth = 165,                -- opsional, default 165
+local ExecutorName = (identifyexecutor and identifyexecutor()) or "Unknown"
+
+local Window = WolfyUI:CreateWindow({
+    Title                       = "WOLFY",
+    Icon                        = "rbxassetid://130824958223452",
+    Author                      = "Drag Drive Simulator",
+    Transparent                 = true,
+    Background                  = "rbxassetid://127295801178451",
+    BackgroundImageTransparency = 0.65,
+    SideBarWidth                = 165,
+    HideSearchBar               = false,
 })
+
+Window:Tag({ Title = "Premium | v0.1", Color = Color3.fromRGB(45, 45, 52), Radius = 999 })
+Window:Tag({ Title = "Executor: " .. tostring(ExecutorName), Color = Color3.fromRGB(45, 45, 52), Radius = 999 })
 
 local MainTab = Window:Tab({ Title = "Main", Icon = "home" })
-local Sec = MainTab:Section({ Title = "Features", Opened = true })
+local PlayerTab = Window:Tab({ Title = "Player", Icon = "user" })
 
-Sec:Toggle({
-    Title = "Auto Farm (contoh)",
-    Default = false,
-    Callback = function(v) print("Toggle ->", v) end,
-})
-Sec:Button({
-    Title = "Klik Saya",
-    Callback = function() print("clicked") end,
-})
-Sec:Input({
-    Title = "WalkSpeed",
-    Placeholder = "16",
-    Numeric = true,
-    Callback = function(n) print("WalkSpeed ->", n) end,
-})
-Sec:Paragraph({
-    Title = "Info",
-    Text = "Copy pola di file ini ke script kamu, ganti callback-nya sama fitur aslimu.",
+local FarmSec = MainTab:Section({ Title = "Auto Farm", Opened = true })
+
+FarmSec:Toggle({
+    Title = "Auto RideGO",
+    Desc  = "Otomatis ambil dan selesaikan order penumpang",
+    Value = false,
+    Callback = function(v)
+        WolfyUI:Notify({ Title = "Auto RideGO", Content = v and "Aktif" or "Nonaktif", Duration = 2 })
+    end,
 })
 
-local SettingsTab = Window:Tab({ Title = "Settings", Icon = "settings" })
-local SettingsSec = SettingsTab:Section({ Title = "Umum", Opened = true })
-SettingsSec:Paragraph({
-    Title = "Settings",
-    Text = "Tab kedua contoh. Tambah tab lain pakai Window:Tab({ Title = ..., Icon = ... }).",
+FarmSec:Dropdown({
+    Title  = "Pilih Pekerjaan",
+    Desc   = "Pilih rute duty yang dijalankan",
+    Values = { "RideGO", "Courier", "Barista", "Office" },
+    Value  = "RideGO",
+    Callback = function(val)
+        print("Job:", val)
+    end,
+})
+
+FarmSec:Input({
+    Title       = "Fly Height",
+    Desc        = "Ketinggian terbang kendaraan (studs)",
+    Placeholder = "15",
+    Value       = "15",
+    Numeric     = true,
+    Callback = function(val)
+        print("Height:", val)
+    end,
 })
